@@ -1,0 +1,119 @@
+"""Build the public TB-Science index only after the catalog and outputs agree."""
+
+from .files import DEFAULT_REPO, read, write
+from .pr_summary import METADATA_ONLY_TASKS, output_folder
+from .tasks import catalog_path, record_path
+
+GENERAL = "general-hardening"
+STATS = "statistical-inference"
+
+
+def build_index(root):
+    catalog = read(catalog_path(root, DEFAULT_REPO))
+    prs = {p["number"]: p for p in catalog["merged_pull_requests"]}
+    if (
+        catalog["repository"] != DEFAULT_REPO
+        or not prs
+        or len(prs) != len(catalog["merged_pull_requests"])
+    ):
+        raise ValueError("Expected a nonempty, unique TB-Science catalog")
+    output = root / "outputs"
+    files = set()
+    expected = {n: set() for n in prs}
+    for task in catalog["tasks"]:
+        for item in task["pull_requests"]:
+            if item["task_path"].split("/")[-1] in METADATA_ONLY_TASKS:
+                continue
+            n = item["number"]
+            record = read(record_path(root, DEFAULT_REPO, task, n))
+            if record["status"] not in {"finished", "exclude", "no_windows"}:
+                raise ValueError(f"PR {n}: {record['status']} for {task['task_id']}")
+            expected[n].update(w["snapshot"] for w in record["windows"])
+
+    def check(mode, number):
+        folder = f"pr-{number}"
+        path = output / "log" / mode / folder / "evidence.json"
+        log = read(path)
+        files.add(path)
+        if (log["repo"], log["pr_number"], log["mode"]) != (DEFAULT_REPO, number, mode):
+            raise ValueError(f"Wrong provenance in {path}")
+        windows = {w["window_id"]: w for w in log["windows"]}
+        if {w["snapshot"] for w in windows.values()} != expected[number]:
+            raise ValueError(f"Window mismatch in {path}")
+        for w in windows.values():
+            if mode == STATS and w["status"] not in {"cards", "skip"}:
+                raise ValueError(f"Incomplete window in {path}")
+        for skill in log["skills"]:
+            directory = output_folder(skill["kind"]) if mode == GENERAL else mode
+            file = output / directory / folder / skill["file"]
+            files.add(file)
+            lines = file.read_text().splitlines()
+            if mode == GENERAL:
+                sources = log["evidence"]
+                title = "# " + skill["title"]
+            else:
+                sources = windows[skill["window_id"]]["sources"]
+                start, end = skill["lines"]
+                if not 1 <= start < end <= len(lines):
+                    raise ValueError(f"Invalid range in {file}")
+                lines = lines[start - 1 : end]
+                title = "## " + skill["title"]
+            if (
+                not lines
+                or lines[0] != title
+                or not skill["sources"]
+                or not set(skill["sources"]) <= sources.keys()
+            ):
+                raise ValueError(f"Broken skill or citation in {file}")
+        return log["skills"]
+
+    groups = {"skill": [], "summary": []}
+    total = 0
+    for n, pr in sorted(prs.items()):
+        url = f"https://github.com/{DEFAULT_REPO}/pull/{n}"
+        if not pr["merged_at"] or pr["url"] != url:
+            raise ValueError(f"Invalid merged PR {n}")
+        (entry,) = check(GENERAL, n)
+        title = entry["title"].replace("|", "／").replace("[", "［").replace("]", "］")
+        general = f"[{title}]({output_folder(entry['kind'])}/pr-{n}/{entry['file']})"
+        evidence = f"[通用](log/{GENERAL}/pr-{n}/evidence.json)"
+        stats = "—"
+        if expected[n]:
+            cards = check(STATS, n)
+            total += len(cards)
+            stats = f"[{len(cards)} 条]({STATS}/pr-{n}/)" if cards else "0 条"
+            evidence += f" · [统计](log/{STATS}/pr-{n}/evidence.json)"
+        groups[entry["kind"]].append(
+            f"| [#{n}]({url}) | {general} | {stats} | {evidence} |"
+        )
+
+    actual = set(output.glob("log/*/pr-*/evidence.json")) | set(
+        output.glob("*/pr-*/*.md")
+    )
+    if files != actual:
+        raise ValueError(f"Unindexed or missing outputs: {sorted(files ^ actual)[:5]}")
+    latest = max(p["merged_at"] for p in prs.values())
+    lines = [
+        "# TB-Science 技能索引",
+        "",
+        f"本批覆盖 {len(prs)} 个已合并 PR，最近一次合并时间为 {latest}。其中 {len(groups['skill'])} 个 PR 提炼出通用技能，{len(groups['summary'])} 个仅记录摘要。另从 {sum(map(len, expected.values()))} 个生物学修订窗口中提炼出 {total} 条统计与机器学习技能。",
+        "",
+        "PR 编号链接到原始讨论。统计技能按动作计数，同一文件可以包含多个动作。横线表示没有进入统计提炼的窗口，0 条表示已审阅窗口但没有提炼出适用动作。证据索引中的 `data/` 路径指向本地复现材料。",
+        "",
+    ]
+    for key, heading in (
+        ("skill", "通用加难技能"),
+        ("summary", "维护及证据有限的摘要"),
+    ):
+        lines.extend(
+            [
+                f"## {heading}",
+                "",
+                "| PR | 主题 | 统计技能 | 证据 |",
+                "| --- | --- | --- | --- |",
+                *groups[key],
+                "",
+            ]
+        )
+    write(output / "README.md", "\n".join(lines))
+    return lines[2]
