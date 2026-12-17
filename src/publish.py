@@ -118,6 +118,7 @@ def publish(root, manifest, mode, record, cards):
                         "title": title,
                         "window_id": window,
                         "sources": card["sources"],
+                        **({"kind": card["kind"]} if "kind" in card else {}),
                     },
                     f"## {title}\n\n{card['markdown'].strip()}",
                 )

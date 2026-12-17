@@ -44,7 +44,7 @@ class IndexTests(unittest.TestCase):
         )
 
     def test_summary_and_unindexed_output(self):
-        self.assertIn("1 个仅记录摘要", build_index(self.root))
+        self.assertIn("1 份摘要", build_index(self.root))
         self.assertIn(
             "summaries/pr-5/example.md",
             (self.outputs / "README.md").read_text(),

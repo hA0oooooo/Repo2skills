@@ -34,9 +34,9 @@ def output_folder(kind):
     return {"skill": MODE, "summary": SUMMARIES}[kind]
 
 
-def pr_snapshots(root, repo, number):
+def pr_snapshots(root, inventory):
+    repo, number = inventory["repo"], inventory["pr"]["number"]
     paths = set()
-    inventory = read(evidence_path(root, repo, number) / "inventory.json")
     for task, _ in manual_records(root, repo, inventory, task_paths(inventory)):
         path = record_path(root, repo, task, number)
         if path.exists():
@@ -167,16 +167,15 @@ def summarize(
             output(entry["kind"]) / entry["file"]
             for entry in previous.get("skills", [])
         }
-        if previous and not context_only:
-            for entry in previous["skills"]:
-                if entry["kind"] != "summary":
-                    continue
-                old = output("skill") / entry["file"]
-                new = output("summary") / entry["file"]
-                if old.is_file() and not new.exists():
-                    new.parent.mkdir(parents=True, exist_ok=True)
-                    old.rename(new)
+        if not context_only and previous.get("input_key") == key:
             run_path = root / previous["run"]
+            # Older releases stored summaries alongside general skills.
+            for file in previous_files:
+                if file.parent == output("summary") and not file.exists():
+                    old = output("skill") / file.name
+                    if old.is_file():
+                        file.parent.mkdir(parents=True, exist_ok=True)
+                        old.rename(file)
             if run_path.is_file() and all(file.is_file() for file in previous_files):
                 run = read(run_path)
                 cards = sorted(
@@ -184,13 +183,7 @@ def summarize(
                 )
                 if run.get("cards") != cards:
                     save(run_path, {**run, "cards": cards})
-        if (
-            previous.get("input_key") == key
-            and all(file.is_file() for file in previous_files)
-            and (root / previous["run"]).is_file()
-            and not context_only
-        ):
-            return (root / previous["run"]).parent
+                return run_path.parent
         if context_only:
             save(dest / "run.json", receipt)
             return dest

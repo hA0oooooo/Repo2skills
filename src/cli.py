@@ -11,6 +11,7 @@ from .github import collect, repository
 from .index import build_index
 from .llm import Model
 from .pr_summary import pr_snapshots, summarize
+from .supplement import supplement
 from .tasks import build_catalog, update_window
 
 
@@ -18,6 +19,10 @@ def main(root):
     parser = argparse.ArgumentParser(prog="repo2skills")
     cmds = parser.add_subparsers(dest="cmd", required=True)
     cmds.add_parser("index", help="verify and index complete TB-Science outputs")
+    extra = cmds.add_parser(
+        "supplement", help="add statistical skills from merged task designs"
+    )
+    extra.add_argument("--workers", type=int, default=1)
     listing = cmds.add_parser(
         "catalog", help="group merged PRs by task and sort revisions by merge time"
     )
@@ -61,7 +66,9 @@ def main(root):
     b.add_argument("--budget", type=int, default=CONTEXT_BUDGET)
     args = parser.parse_args()
     try:
-        if args.cmd == "index":
+        if args.cmd == "supplement":
+            supplement(root, args.workers)
+        elif args.cmd == "index":
             print(build_index(root))
         elif args.cmd == "catalog":
             dest, catalog = build_catalog(root, repository(args.repo), args.limit)
@@ -75,7 +82,7 @@ def main(root):
             run = summarize(
                 root,
                 inventory,
-                pr_snapshots(root, repo, args.pr),
+                pr_snapshots(root, inventory),
                 None if args.context_only else Model(root),
                 args.budget,
                 args.context_only,

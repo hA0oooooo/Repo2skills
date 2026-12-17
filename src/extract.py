@@ -39,7 +39,9 @@ def verify(snapshot):
     return m
 
 
-def validate_cards(cards, allowed):
+def validate_cards(cards, allowed, primary=None):
+    if primary is None:
+        primary = {k for k in allowed if k.startswith("diff:")}
     if len({card["title"].strip() for card in cards}) != len(cards):
         raise ValueError("Duplicate skill titles in a window")
     for card in cards:
@@ -50,7 +52,7 @@ def validate_cards(cards, allowed):
             or not card["markdown"].strip()
             or not card["sources"]
             or not set(card["sources"]) <= allowed
-            or not any(key.startswith("diff:") for key in card["sources"])
+            or not primary.intersection(card["sources"])
         ):
             raise ValueError("Missing card text or invalid evidence IDs")
         if SOURCE_MARKERS.search(card["title"] + "\n" + card["markdown"]):
@@ -77,7 +79,7 @@ def extract(root, snapshot, mode, model, budget, context_only=False, cache=None)
         return summarize(
             root,
             inventory,
-            pr_snapshots(root, repo, number) | {snapshot},
+            pr_snapshots(root, inventory) | {snapshot},
             model,
             budget,
             context_only,

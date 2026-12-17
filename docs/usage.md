@@ -19,8 +19,11 @@ python3 cli.py batch data/catalog.json --limit 10
 
 ```sh
 python3 cli.py batch data/catalog.json
+python3 cli.py supplement --workers 6
 python3 cli.py index
 ```
+
+已有完整批次时，直接执行后两行即可增量更新。`supplement` 会逐题读取已合并的版本、题面、作者说明和审阅材料，按统计机制跨学科提炼。每道题按合并时间顺序处理，题目之间允许并行。默认一个工作线程，所有线程共享请求频率限制。已归档的输入和提示词相同时复用处理结论。运行结束后可[按统计主题查看技能](../outputs/statistical-inference/README.md)
 
 `index` 逐项核对清单中的 PR、窗口、统计技能行号、证据引用和输出文件，通过后写入 [技能目录](../outputs/README.md)。通用技能和维护摘要分开计数，统计技能按独立动作计数。只按标题归档的题目见 `src/pr_summary.py` 中的 `METADATA_ONLY_TASKS`
 

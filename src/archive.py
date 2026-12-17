@@ -244,7 +244,9 @@ def capture(root, inv, spec):
                 for c in commits
             ),
         )
-        patch, omitted = net_diff(root, repo, old, new, spec.get("diff_task_path", task))
+        patch, omitted = net_diff(
+            root, repo, old, new, spec.get("diff_task_path", task)
+        )
         write(path / "diffs/net.patch", patch)
         save(path / "diffs/support-files.json", omitted)
         files = {
