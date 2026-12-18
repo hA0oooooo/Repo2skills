@@ -989,7 +989,7 @@ class PipelineTests(unittest.TestCase):
             repo = "acme/bench"
             base = evidence_path(root, repo, 3)
             task = "tasks/life-sciences/biology/example"
-            record = root / "PR/repos/acme/bench/example/pr-3.json"
+            record = root / "pr/repos/acme/bench/example/pr-3.json"
             save(
                 root / "catalog.json",
                 {

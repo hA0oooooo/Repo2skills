@@ -61,7 +61,7 @@ def pr_path(base, repo, number):
 
 
 def evidence_path(root, repo, number):
-    return pr_path(root / "PR/_evidence", repo, number)
+    return pr_path(root / "pr/_evidence", repo, number)
 
 
 def window_id(repo_id, spec, *, schema_version):

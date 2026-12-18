@@ -20,7 +20,7 @@ SHARED_MAINTENANCE = re.compile(
 
 
 def catalog_path(root, repo):
-    return repo_path(root / "PR", repo) / "catalog.json"
+    return repo_path(root / "pr", repo) / "catalog.json"
 
 
 def local_directory(task_id):
@@ -141,8 +141,8 @@ def record_path(root, repo, task, number):
         }
     ):
         raise ValueError(f"Invalid task directory: {directory}")
-    filename = pr_path(root / "PR", repo, number).name + ".json"
-    return repo_path(root / "PR", repo) / directory / filename
+    filename = pr_path(root / "pr", repo, number).name + ".json"
+    return repo_path(root / "pr", repo) / directory / filename
 
 
 def record_pr(root, repo, task, item):

@@ -6,19 +6,19 @@
 
 ```sh
 python3 cli.py catalog
-python3 cli.py batch PR/catalog.json --limit 10
+python3 cli.py batch pr/catalog.json --limit 10
 ```
 
-`catalog` 读取已关闭且已合并的 PR，从变更文件识别题包。产物 `PR/catalog.json` 包含完整的已合并 PR 清单和按题目聚合的修订队列。仓库级维护仍进入 PR 总结清单。`catalog --limit N` 控制用于建清单的已合并 PR 数，`batch --limit N` 控制本批处理涉及的不同 PR 数，`0` 表示全部
+`catalog` 读取已关闭且已合并的 PR，从变更文件识别题包。产物 `pr/catalog.json` 包含完整的已合并 PR 清单和按题目聚合的修订队列。仓库级维护仍进入 PR 总结清单。`catalog --limit N` 控制用于建清单的已合并 PR 数，`batch --limit N` 控制本批处理涉及的不同 PR 数，`0` 表示全部
 
-`batch` 依次处理清单中的题目及其 PR。通用模式为每个已合并 PR 写一份选题与难度总结。统计模式筛选生物学任务，再按符合条件的窗口提炼统计或机器学习技能。处理过的 PR 写入 `PR/<题目目录>/pr-<编号>.json`，每个窗口记录快照和统计模式回执，通用模式回执在 PR 的证据日志中。重复执行时复用已完成的步骤。统计模式核对快照、模型、推理强度、提示词、预算、证据索引和输出文件。通用模式校验输入内容、模型配置、提示词、预算及输出。更改选窗标准后，执行 `discover --cached --select` 重新选择窗口
+`batch` 依次处理清单中的题目及其 PR。通用模式为每个已合并 PR 写一份选题与难度总结。统计模式筛选生物学任务，再按符合条件的窗口提炼统计或机器学习技能。处理过的 PR 写入 `pr/<题目目录>/pr-<编号>.json`，每个窗口记录快照和统计模式回执，通用模式回执在 PR 的证据日志中。重复执行时复用已完成的步骤。统计模式核对快照、模型、推理强度、提示词、预算、证据索引和输出文件。通用模式校验输入内容、模型配置、提示词、预算及输出。更改选窗标准后，执行 `discover --cached --select` 重新选择窗口
 
 ##### 生成完整目录
 
 对完整清单执行以下命令。小样本测试请在独立临时目录运行
 
 ```sh
-python3 cli.py batch PR/catalog.json
+python3 cli.py batch pr/catalog.json
 python3 cli.py supplement --workers 6
 python3 cli.py index
 ```
@@ -27,13 +27,13 @@ python3 cli.py index
 
 `index` 逐项核对清单中的 PR、窗口、统计技能行号、证据引用和输出文件，通过后写入 [技能目录](../outputs/README.md)。通用技能和维护摘要分开计数，统计技能按独立动作计数。只按标题归档的题目见 `src/pr_summary.py` 中的 `METADATA_ONLY_TASKS`
 
-Git 收录该目录、两种模式的正文和 `outputs/log/` 中的证据索引。原始讨论、净 diff、模型回执和临时数据仅在本地保存。公开索引中的 `PR/` 路径用于定位本地归档。查看公开来源时，按目录中的 PR 链接查阅讨论和文件变更
+Git 收录该目录、两种模式的正文和 `outputs/log/` 中的证据索引。原始讨论、净 diff、模型回执和临时数据仅在本地保存。公开索引中的 `pr/` 路径用于定位本地归档。查看公开来源时，按目录中的 PR 链接查阅讨论和文件变更
 
 ##### 单独处理一条 PR
 
 ```sh
 python3 cli.py discover --pr "$PR" --select
-python3 cli.py capture "PR/${TASK_DIR}/pr-${PR}.json" --index "$INDEX"
+python3 cli.py capture "pr/${TASK_DIR}/pr-${PR}.json" --index "$INDEX"
 python3 cli.py verify "$SNAPSHOT"
 python3 cli.py extract "$SNAPSHOT" --mode statistical-inference
 python3 cli.py summarize --pr "$PR"
@@ -53,10 +53,10 @@ python3 cli.py summarize --pr "$PR"
 
 | 路径 | 内容 |
 | --- | --- |
-| `PR/catalog.json` | 题目、目录和按合并时间排列的 PR 队列 |
-| `PR/<题目目录>/pr-<编号>.json` | PR 处理状态、候选窗口和证据引用 |
-| `PR/reviews/pr-<编号>.json` | 按时间交错排列的讨论与提交、变更文件清单、已选窗口首尾的代码差异 |
-| `PR/_evidence/pr-<编号>/` | 共享的原始 PR 材料、窗口快照、提交 diff、评测和运行回执 |
+| `pr/catalog.json` | 题目、目录和按合并时间排列的 PR 队列 |
+| `pr/<题目目录>/pr-<编号>.json` | PR 处理状态、候选窗口和证据引用 |
+| `pr/reviews/pr-<编号>.json` | 按时间交错排列的讨论与提交、变更文件清单、已选窗口首尾的代码差异 |
+| `pr/_evidence/pr-<编号>/` | 共享的原始 PR 材料、窗口快照、提交 diff、评测和运行回执 |
 | `outputs/summaries/pr-<编号>/` | 维护及证据有限的摘要 |
 | `outputs/general-hardening/pr-<编号>/` | 按题目关键词命名的通用加难技能 |
 | `outputs/statistical-inference/pr-<编号>/` | 按统计或机器学习知识点命名的统计推断技能 |
@@ -66,7 +66,7 @@ python3 cli.py summarize --pr "$PR"
 
 ##### 归档与试跑
 
-`PR/` 保存 TB-Science 的出题与评审材料。`Harbor/` 和 `rollout/` 分别保存用这些方法做实验的题包和试跑结果，二者使用相同的相对路径
+`pr/` 保存 TB-Science 的出题与评审材料。`harbor/` 和 `rollout/` 分别保存用这些方法做实验的题包和试跑结果，二者使用相同的相对路径
 
 | 两个目录共用的路径 | 内容 | 题包数 |
 | --- | --- | ---: |
@@ -79,7 +79,7 @@ python3 cli.py summarize --pr "$PR"
 
 每道题的 `summary.json` 记录题包指纹、评测协议、每轮成绩与公开轨迹的 SHA-256。`traj-01.json` 至 `traj-03.json` 保存题面、工具操作、观察和判分，`oracle.json` 是参考解验证结果。有标签的原题另有 `difficulty.json`。改写版用 `parent_sha256` 关联原题，用 `skill` 标出选用的方法
 
-完整归档另存 `Harbor/`、`PR/_evidence/` 和每道题的 `rollout/.../<task>/raw/`。公开版去除运行主机、容器标识、模型内部推理字段和私人联系信息。查看公开时间线无需访问原始 API 缓存。需要重放原始窗口时使用完整归档
+完整归档另存 `harbor/`、`pr/_evidence/` 和每道题的 `rollout/.../<task>/raw/`。公开版去除运行主机、容器标识、模型内部推理字段和私人联系信息。查看公开时间线无需访问原始 API 缓存。需要重放原始窗口时使用完整归档
 
 ##### 模型调用
 
