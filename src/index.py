@@ -97,6 +97,9 @@ def build_index(root):
         title = entry["title"].replace("|", "／").replace("[", "［").replace("]", "］")
         general = f"[{title}]({output_folder(entry['kind'])}/pr-{n}/{entry['file']})"
         evidence = f"[通用](log/{GENERAL}/pr-{n}/evidence.json)"
+        review = f"PR/reviews/pr-{n}.json"
+        if (root / review).is_file():
+            evidence += f" · [时间线](../{review})"
         stats = "—"
         if expected[n] or extra[n]:
             cards = check(STATS, n)
@@ -133,7 +136,7 @@ def build_index(root):
         "",
         f"本批覆盖 {len(prs)} 个已合并 PR，最近一次合并时间为 {latest}。通用模式产出 {len(groups['skill'])} 份技能和 {len(groups['summary'])} 份摘要。统计模式共收录 {len(collection)} 条方法，涵盖评测对比、原题设计和修订。",
         "",
-        "PR 编号链接到原始讨论。统计技能按动作计数，同一文件可以包含多个动作。[按统计概念浏览](statistical-inference/README.md)。横线表示没有发布统计窗口。证据索引中的 `data/` 路径指向本地复现材料。",
+        "PR 编号链接到原始讨论。统计技能按动作计数，同一文件可以包含多个动作。[按统计概念浏览](statistical-inference/README.md)。横线表示没有发布统计窗口。时间线包含讨论、提交和已归档窗口的代码差异。`PR/_evidence/` 指向完整归档中的原始记录",
         "",
     ]
     for key, heading in (

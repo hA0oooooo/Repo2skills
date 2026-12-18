@@ -18,7 +18,7 @@ class IndexTests(unittest.TestCase):
             "merged_at": "2026-12-01T00:00:00Z",
         }
         save(
-            self.root / "data/catalog.json",
+            self.root / "PR/catalog.json",
             {"repository": DEFAULT_REPO, "merged_pull_requests": [pr], "tasks": []},
         )
         self.log = self.outputs / "log/general-hardening/pr-5/evidence.json"
